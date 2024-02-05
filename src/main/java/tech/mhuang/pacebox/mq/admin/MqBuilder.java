@@ -13,7 +13,7 @@ import tech.mhuang.pacebox.mq.producer.bean.MqProducerBean;
  */
 public class MqBuilder implements BaseBuilder<MqFramework> {
 
-    private MqInfo mqInfo;
+    private final MqInfo mqInfo;
 
     public MqBuilder() {
         this.mqInfo = new MqInfo();

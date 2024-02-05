@@ -1,15 +1,16 @@
 package tech.mhuang.pacebox.mq.admin;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
-import com.alibaba.fastjson2.JSONWriter;
 import lombok.Getter;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import tech.mhuang.pacebox.core.check.CheckAssert;
+import tech.mhuang.pacebox.core.dict.BasicDict;
 import tech.mhuang.pacebox.core.exception.BusinessException;
 import tech.mhuang.pacebox.core.pool.BaseExecutor;
 import tech.mhuang.pacebox.core.util.CollectionUtil;
 import tech.mhuang.pacebox.core.util.StringUtil;
+import tech.mhuang.pacebox.json.BaseJsonService;
+import tech.mhuang.pacebox.json.jackson.JacksonJsonService;
 import tech.mhuang.pacebox.mq.admin.bean.MqInfo;
 import tech.mhuang.pacebox.mq.admin.external.BaseMqConsumer;
 import tech.mhuang.pacebox.mq.admin.external.BaseMqExternal;
@@ -65,6 +66,9 @@ public class MqFramework {
     private final Map<String, BaseMqConsumer> successConsumerMap = new ConcurrentHashMap<>();
 
     private final AtomicBoolean started = new AtomicBoolean(Boolean.FALSE);
+
+    @Setter
+    private BaseJsonService jsonConverter = new JacksonJsonService();
 
     public MqFramework(MqInfo mqInfo) {
         this.mqInfo = mqInfo;
@@ -172,7 +176,7 @@ public class MqFramework {
             producerBean.setServers(mqInfo.getServers());
         }
         BaseMqProducer mqProducer = mqExternal.createProducer(key);
-        mqProducer.execute(JSON.parseObject(JSON.toJSONString(producerBean)));
+        mqProducer.execute(jsonConverter.toDict(producerBean));
         successProducerMap.put(key, mqProducer);
     }
 
@@ -192,10 +196,10 @@ public class MqFramework {
         CheckAssert.check(consumerBean.getTopic(), String.format("消费者%s:没有指定对应主题", key));
         CheckAssert.check(consumerBean.getInvokeBeanName(), String.format("消费者%s:没有指定对应的调用bean", key));
         CheckAssert.check(consumerBean.getInvokeMethodName(), String.format("消费者%s:没有指定对应的方法名", key));
-        List<JSONObject> partionParamList = mqPartitionGeneratorService.generator(consumerBean);
+        List<BasicDict> partionParamList = mqPartitionGeneratorService.generator(consumerBean,jsonConverter);
         if (CollectionUtil.isNotEmpty(partionParamList)) {
             partionParamList.forEach(partition -> {
-                String createKey = partition.getString(MqGlobal.PARTITION_ID);
+                String createKey = partition.get(MqGlobal.PARTITION_ID, String.class);
                 BaseMqConsumer mqConsumer = mqExternal.createConsumer(createKey);
                 mqConsumer.execute(partition);
                 executorService.submit(mqConsumer);

@@ -54,7 +54,7 @@ public class MqReceiveBean implements Serializable {
 
 
     public static class Builder implements BaseBuilder<MqReceiveBean> {
-        private MqReceiveBean bean;
+        private final MqReceiveBean bean;
 
         public Builder() {
             this.bean = new MqReceiveBean();

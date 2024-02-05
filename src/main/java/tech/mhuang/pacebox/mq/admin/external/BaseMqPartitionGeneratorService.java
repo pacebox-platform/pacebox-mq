@@ -1,6 +1,7 @@
 package tech.mhuang.pacebox.mq.admin.external;
 
-import com.alibaba.fastjson2.JSONObject;
+import tech.mhuang.pacebox.core.dict.BasicDict;
+import tech.mhuang.pacebox.json.BaseJsonService;
 import tech.mhuang.pacebox.mq.consumer.bean.MqConsumerBean;
 
 import java.util.List;
@@ -16,7 +17,7 @@ public interface BaseMqPartitionGeneratorService {
      * @param consumerBean 消费者bean
      * @return 分片
      */
-    default List<JSONObject> generator(MqConsumerBean consumerBean) {
+    default List<BasicDict> generator(MqConsumerBean consumerBean, BaseJsonService jsonConverter) {
         return null;
     }
 }
