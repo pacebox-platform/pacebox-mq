@@ -6,7 +6,7 @@
 
     <groupId>tech.mhuang.pacebox</groupId>
     <artifactId>pacebox-mq</artifactId>
-    <version>1.0.2-jdk24</version>
+    <version>1.0.3-jdk24</version>
 
     <name>pacebox-mq-tool</name>
     <description>pacebox-mq-tool-extend</description>

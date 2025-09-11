@@ -1,13 +1,10 @@
 package tech.mhuang.pacebox.mq.producer.bean;
 
-import lombok.Data;
-import lombok.EqualsAndHashCode;
 
 /**
  * 同步应答请求
  */
-@Data
-@EqualsAndHashCode(callSuper = false)
+
 public class MqSendResponseSyncMessage {
 
     /**
@@ -36,4 +33,52 @@ public class MqSendResponseSyncMessage {
     private long timestamp;
 
     private Throwable error;
+
+    public String getMsgId() {
+        return msgId;
+    }
+
+    public void setMsgId(String msgId) {
+        this.msgId = msgId;
+    }
+
+    public int getPartition() {
+        return partition;
+    }
+
+    public void setPartition(int partition) {
+        this.partition = partition;
+    }
+
+    public String getTopic() {
+        return topic;
+    }
+
+    public void setTopic(String topic) {
+        this.topic = topic;
+    }
+
+    public long getOffset() {
+        return offset;
+    }
+
+    public void setOffset(long offset) {
+        this.offset = offset;
+    }
+
+    public long getTimestamp() {
+        return timestamp;
+    }
+
+    public void setTimestamp(long timestamp) {
+        this.timestamp = timestamp;
+    }
+
+    public Throwable getError() {
+        return error;
+    }
+
+    public void setError(Throwable error) {
+        this.error = error;
+    }
 }

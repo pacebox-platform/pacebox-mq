@@ -1,8 +1,5 @@
 package tech.mhuang.pacebox.mq.producer.bean;
 
-import lombok.Builder;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
 import tech.mhuang.pacebox.mq.admin.transaction.MqTransactionListener;
 import tech.mhuang.pacebox.mq.global.constans.MsgType;
 
@@ -15,15 +12,11 @@ import java.util.Map;
  * @author mhuang
  * @since 1.0.0
  */
-@Data
-@Builder(toBuilder = true)
-@EqualsAndHashCode(callSuper = false)
 public class MqSendRequestMessage implements Serializable {
 
     /**
      * 消息类型
      */
-    @Builder.Default
     private MsgType msgType = MsgType.NORMAL;
     /**
      * 主题
@@ -62,4 +55,84 @@ public class MqSendRequestMessage implements Serializable {
      * 扩展参数支持
      */
     private Map<String, String> properties;
+
+    public MsgType getMsgType() {
+        return msgType;
+    }
+
+    public void setMsgType(MsgType msgType) {
+        this.msgType = msgType;
+    }
+
+    public String getTopic() {
+        return topic;
+    }
+
+    public void setTopic(String topic) {
+        this.topic = topic;
+    }
+
+    public String getKey() {
+        return key;
+    }
+
+    public void setKey(String key) {
+        this.key = key;
+    }
+
+    public String getTag() {
+        return tag;
+    }
+
+    public void setTag(String tag) {
+        this.tag = tag;
+    }
+
+    public String getBody() {
+        return body;
+    }
+
+    public void setBody(String body) {
+        this.body = body;
+    }
+
+    public int getPartition() {
+        return partition;
+    }
+
+    public void setPartition(int partition) {
+        this.partition = partition;
+    }
+
+    public long getTimestamp() {
+        return timestamp;
+    }
+
+    public void setTimestamp(long timestamp) {
+        this.timestamp = timestamp;
+    }
+
+    public String getArg() {
+        return arg;
+    }
+
+    public void setArg(String arg) {
+        this.arg = arg;
+    }
+
+    public MqTransactionListener getTransactionListener() {
+        return transactionListener;
+    }
+
+    public void setTransactionListener(MqTransactionListener transactionListener) {
+        this.transactionListener = transactionListener;
+    }
+
+    public Map<String, String> getProperties() {
+        return properties;
+    }
+
+    public void setProperties(Map<String, String> properties) {
+        this.properties = properties;
+    }
 }
