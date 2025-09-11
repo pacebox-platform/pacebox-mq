@@ -1,8 +1,7 @@
 package tech.mhuang.pacebox.mq.admin;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tech.mhuang.pacebox.core.check.CheckAssert;
 import tech.mhuang.pacebox.core.dict.BasicDict;
 import tech.mhuang.pacebox.core.exception.BusinessException;
@@ -10,7 +9,6 @@ import tech.mhuang.pacebox.core.pool.BaseExecutor;
 import tech.mhuang.pacebox.core.util.CollectionUtil;
 import tech.mhuang.pacebox.core.util.StringUtil;
 import tech.mhuang.pacebox.json.BaseJsonService;
-import tech.mhuang.pacebox.json.jackson.JacksonJsonService;
 import tech.mhuang.pacebox.mq.admin.bean.MqInfo;
 import tech.mhuang.pacebox.mq.admin.external.BaseMqConsumer;
 import tech.mhuang.pacebox.mq.admin.external.BaseMqExternal;
@@ -31,44 +29,36 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * @author mhuang
  * @since 1.0.0
  */
-@Slf4j
 public class MqFramework {
-
-    @Getter
+    private static Logger logger = LoggerFactory.getLogger(MqFramework.class);
     private final MqInfo mqInfo;
 
     /**
      * 线程池（消费者使用）
      */
-    @Getter
     private BaseExecutor executorService;
 
     /**
      * 提供生产、消费bean扩展（可自定义生产、消费处理等方式）
      */
-    @Getter
     private BaseMqExternal mqExternal;
 
-    @Getter
     private BaseMqPartitionGeneratorService mqPartitionGeneratorService;
 
 
     /**
      * 启动成功的生产者（可用于获取变更等进行处理）
      */
-    @Getter
     private final Map<String, BaseMqProducer> successProducerMap = new ConcurrentHashMap<>();
 
     /**
      * 启动成功的消费者（可用于获取变更等进行处理）
      */
-    @Getter
     private final Map<String, BaseMqConsumer> successConsumerMap = new ConcurrentHashMap<>();
 
     private final AtomicBoolean started = new AtomicBoolean(Boolean.FALSE);
 
-    @Setter
-    private BaseJsonService jsonConverter = new JacksonJsonService();
+    private BaseJsonService jsonConverter;
 
     public MqFramework(MqInfo mqInfo) {
         this.mqInfo = mqInfo;
@@ -89,19 +79,24 @@ public class MqFramework {
         return this;
     }
 
+    public MqFramework jsonConverter(BaseJsonService jsonService) {
+        this.jsonConverter = jsonService;
+        return this;
+    }
+
     /**
      * 启动mq
      */
     public void start() {
         if (started.compareAndSet(false, true)) {
-            log.debug("startup mq client");
+            logger.debug("startup mq client");
 
             if (mqExternal == null) {
                 mqExternal = new BaseMqExternal() {
                 };
             }
             if (mqInfo.isEnableProducer()) {
-                log.debug("startup mq producer");
+                logger.debug("startup mq producer");
                 if (CollectionUtil.isEmpty(mqInfo.getProducerMap())) {
                     throw new BusinessException("mq producer invalid properties");
                 }
@@ -109,15 +104,15 @@ public class MqFramework {
                     String key = entry.getKey();
                     MqProducerBean value = entry.getValue();
                     if (value.isEnable()) {
-                        log.debug("loading mq producer[{}] config", key);
+                        logger.debug("loading mq producer[{}] config", key);
                         generatorProducer(key, value);
-                        log.debug("load mq producer[{}] config success", key);
+                        logger.debug("load mq producer[{}] config success", key);
                     }
                 }
-                log.debug("start mq producer success");
+                logger.debug("start mq producer success");
             }
             if (mqInfo.isEnableConsumer()) {
-                log.debug("startup mq consumer");
+                logger.debug("startup mq consumer");
                 if (CollectionUtil.isEmpty(mqInfo.getConsumerMap())) {
                     throw new BusinessException("mq consumer invalid properties");
                 }
@@ -125,14 +120,14 @@ public class MqFramework {
                     String key = entry.getKey();
                     MqConsumerBean value = entry.getValue();
                     if (value.isEnable()) {
-                        log.debug("loading mq consumer[{}] config", key);
+                        logger.debug("loading mq consumer[{}] config", key);
                         generatorConsumer(key, value);
-                        log.debug("load mq consumer[{}] config success", key);
+                        logger.debug("load mq consumer[{}] config success", key);
                     }
                 }
-                log.debug("start mq consumer success");
+                logger.debug("start mq consumer success");
             }
-            log.debug("start mq client success");
+            logger.debug("start mq client success");
             return;
         }
         throw new BusinessException("mq already started...");
@@ -143,7 +138,7 @@ public class MqFramework {
      */
     public void stop() {
         if (started.compareAndSet(true, false)) {
-            log.debug("stop mq client");
+            logger.debug("stop mq client");
 
             mqInfo.getProducerMap().values().forEach(producer -> producer.setEnable(false));
             mqInfo.getConsumerMap().values().forEach(consumer -> consumer.setEnable(false));
@@ -156,7 +151,7 @@ public class MqFramework {
 
             successProducerMap.clear();
             successConsumerMap.clear();
-            log.debug("stop mq client success");
+            logger.debug("stop mq client success");
             return;
         }
         throw new BusinessException("mq already stopped...");
@@ -175,7 +170,7 @@ public class MqFramework {
         if (StringUtil.isEmpty(producerBean.getServers()) && StringUtil.isNotEmpty(mqInfo.getServers())) {
             producerBean.setServers(mqInfo.getServers());
         }
-        BaseMqProducer mqProducer = mqExternal.createProducer(key);
+        BaseMqProducer mqProducer = mqExternal.createProducer(key,jsonConverter);
         mqProducer.execute(jsonConverter.toDict(producerBean));
         successProducerMap.put(key, mqProducer);
     }
@@ -187,24 +182,80 @@ public class MqFramework {
      * @param consumerBean 消费者配置
      */
     private void generatorConsumer(String key, MqConsumerBean consumerBean) {
-        if (StringUtil.isEmpty(consumerBean.getServers())) {
-            CheckAssert.check(consumerBean.getServers(), String.format("消费者%s:没有绑定对应实例", key));
-        }
         if (StringUtil.isEmpty(consumerBean.getServers()) && StringUtil.isNotEmpty(mqInfo.getServers())) {
             consumerBean.setServers(mqInfo.getServers());
+        }
+        if (StringUtil.isEmpty(consumerBean.getServers())) {
+            CheckAssert.check(consumerBean.getServers(), String.format("消费者%s:没有绑定对应实例", key));
         }
         CheckAssert.check(consumerBean.getTopic(), String.format("消费者%s:没有指定对应主题", key));
         CheckAssert.check(consumerBean.getInvokeBeanName(), String.format("消费者%s:没有指定对应的调用bean", key));
         CheckAssert.check(consumerBean.getInvokeMethodName(), String.format("消费者%s:没有指定对应的方法名", key));
-        List<BasicDict> partionParamList = mqPartitionGeneratorService.generator(consumerBean,jsonConverter);
+        List<BasicDict> partionParamList = mqPartitionGeneratorService.generator(consumerBean, jsonConverter);
         if (CollectionUtil.isNotEmpty(partionParamList)) {
             partionParamList.forEach(partition -> {
                 String createKey = partition.get(MqGlobal.PARTITION_ID, String.class);
-                BaseMqConsumer mqConsumer = mqExternal.createConsumer(createKey);
+                BaseMqConsumer mqConsumer = mqExternal.createConsumer(createKey, jsonConverter);
                 mqConsumer.execute(partition);
                 executorService.submit(mqConsumer);
                 successConsumerMap.put(createKey, mqConsumer);
             });
         }
+    }
+
+    public static Logger getLogger() {
+        return logger;
+    }
+
+    public static void setLogger(Logger logger) {
+        MqFramework.logger = logger;
+    }
+
+    public MqInfo getMqInfo() {
+        return mqInfo;
+    }
+
+    public BaseExecutor getExecutorService() {
+        return executorService;
+    }
+
+    public void setExecutorService(BaseExecutor executorService) {
+        this.executorService = executorService;
+    }
+
+    public BaseMqExternal getMqExternal() {
+        return mqExternal;
+    }
+
+    public void setMqExternal(BaseMqExternal mqExternal) {
+        this.mqExternal = mqExternal;
+    }
+
+    public BaseMqPartitionGeneratorService getMqPartitionGeneratorService() {
+        return mqPartitionGeneratorService;
+    }
+
+    public void setMqPartitionGeneratorService(BaseMqPartitionGeneratorService mqPartitionGeneratorService) {
+        this.mqPartitionGeneratorService = mqPartitionGeneratorService;
+    }
+
+    public Map<String, BaseMqProducer> getSuccessProducerMap() {
+        return successProducerMap;
+    }
+
+    public Map<String, BaseMqConsumer> getSuccessConsumerMap() {
+        return successConsumerMap;
+    }
+
+    public AtomicBoolean getStarted() {
+        return started;
+    }
+
+    public BaseJsonService getJsonConverter() {
+        return jsonConverter;
+    }
+
+    public void setJsonConverter(BaseJsonService jsonConverter) {
+        this.jsonConverter = jsonConverter;
     }
 }

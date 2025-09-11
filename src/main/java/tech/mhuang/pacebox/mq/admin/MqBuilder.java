@@ -39,14 +39,6 @@ public class MqBuilder implements BaseBuilder<MqFramework> {
         return this;
     }
 
-    public MqProducerBean.MqProducerBeanBuilder createProducerBuilder() {
-        return MqProducerBean.builder();
-    }
-
-    public MqConsumerBean.MqConsumerBeanBuilder createConsumerBuilder() {
-        return MqConsumerBean.builder();
-    }
-
     @Override
     public MqFramework builder() {
         return new MqFramework(mqInfo);

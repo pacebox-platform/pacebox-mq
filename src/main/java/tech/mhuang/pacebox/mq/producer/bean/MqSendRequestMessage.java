@@ -1,7 +1,10 @@
 package tech.mhuang.pacebox.mq.producer.bean;
 
+import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import tech.mhuang.pacebox.mq.admin.transaction.MqTransactionListener;
+import tech.mhuang.pacebox.mq.global.constans.MsgType;
 
 import java.io.Serializable;
 import java.util.Map;
@@ -13,13 +16,24 @@ import java.util.Map;
  * @since 1.0.0
  */
 @Data
+@Builder(toBuilder = true)
 @EqualsAndHashCode(callSuper = false)
 public class MqSendRequestMessage implements Serializable {
 
     /**
+     * 消息类型
+     */
+    @Builder.Default
+    private MsgType msgType = MsgType.NORMAL;
+    /**
      * 主题
      */
     private String topic;
+
+    /**
+     * key
+     */
+    private String key;
 
     /**
      * tag
@@ -41,6 +55,9 @@ public class MqSendRequestMessage implements Serializable {
      */
     private long timestamp;
 
+    private String arg;
+
+    private MqTransactionListener transactionListener;
     /**
      * 扩展参数支持
      */

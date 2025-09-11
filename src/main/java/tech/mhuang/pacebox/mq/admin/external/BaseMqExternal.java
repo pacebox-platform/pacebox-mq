@@ -1,5 +1,6 @@
 package tech.mhuang.pacebox.mq.admin.external;
 
+import tech.mhuang.pacebox.json.BaseJsonService;
 import tech.mhuang.pacebox.mq.client.DefaultConsumer;
 import tech.mhuang.pacebox.mq.client.DefaultProducer;
 
@@ -17,7 +18,7 @@ public interface BaseMqExternal {
      * @param key 产生的key
      * @return kafka生产者接口
      */
-    default BaseMqProducer createProducer(String key) {
+    default BaseMqProducer createProducer(String key, BaseJsonService jsonConverter) {
         return new DefaultProducer();
     }
 
@@ -27,7 +28,7 @@ public interface BaseMqExternal {
      * @param key 产生的key
      * @return kafka消费者接口
      */
-    default BaseMqConsumer createConsumer(String key) {
+    default BaseMqConsumer createConsumer(String key, BaseJsonService jsonConverter) {
         return new DefaultConsumer();
     }
 }
