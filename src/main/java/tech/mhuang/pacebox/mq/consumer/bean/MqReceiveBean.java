@@ -1,8 +1,6 @@
 package tech.mhuang.pacebox.mq.consumer.bean;
 
 
-import lombok.Data;
-import lombok.EqualsAndHashCode;
 import tech.mhuang.pacebox.core.builder.BaseBuilder;
 
 import java.io.Serializable;
